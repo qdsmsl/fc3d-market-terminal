@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>福彩3D 行情分析终端</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">3D <span>行情</span>终端</div>
+  <div class="meta">
+    <span>数据源 <b>中国福彩官方</b></span>
+    <span>共 <b id="mCount">-</b> 期</span>
+    <span>区间 <b id="mRange">-</b></span>
+    <span>最近 <b id="mLast">-</b></span>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn" id="btnUpdate" title="从中国福彩官网拉取最新开奖数据">⟳ 更新数据</button>
+  <div class="range-box">
+    <label>显示期数</label>
+    <select id="showRange">
+      <option value="60">最近 60 期</option>
+      <option value="120" selected>最近 120 期</option>
+      <option value="250">最近 250 期</option>
+      <option value="500">最近 500 期</option>
+      <option value="1000">最近 1000 期</option>
+      <option value="all">全部</option>
+    </select>
+  </div>
+</div>
+
+<div class="main">
+  <nav class="tabs">
+    <div class="tab active" data-pane="p1"><span class="ico">📈</span>策略K线</div>
+    <div class="tab" data-pane="p2"><span class="ico">🔍</span>组合扫描</div>
+    <div class="tab" data-pane="p3"><span class="ico">🎯</span>遗漏K线</div>
+    <div class="tab" data-pane="p4"><span class="ico">📊</span>和值·跨度</div>
+    <div class="tab" data-pane="p5"><span class="ico">🧩</span>形态分布</div>
+    <div class="tab" data-pane="p6"><span class="ico">🗂</span>历史数据</div>
+    <div class="tab" data-pane="p7"><span class="ico">📝</span>记事本</div>
+    <div class="warn-tip">
+      <b>风险提示</b>
+      3D 官方返奖率约 50%，任何组合的长期数学期望必为负。本工具用于研究号码分布与遗漏规律，不构成中奖承诺，请理性参与。
+    </div>
+  </nav>
+
+  <div class="content">
+
+    <!-- ========== 1 策略K线 ========== -->
+    <div class="pane active" id="p1">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>选号（三位复式 · 每位可多选）</h3>
+          <span class="hint">点号码可多选：全选状态下第一次点击 = 只选它，之后每点一次就增/减一个</span>
+          <span class="hint" id="coverHint">—</span>
+          <div class="spacer" style="flex:1"></div>
+          <div class="presets" id="presetBox"></div>
+        </div>
+        <div class="rowline"><div class="rowlabel">百位</div><div class="digits" id="dig0"></div></div>
+        <div class="rowline"><div class="rowlabel">十位</div><div class="digits" id="dig1"></div></div>
+        <div class="rowline"><div class="rowlabel">个位</div><div class="digits" id="dig2"></div></div>
+        <div class="rowline">
+          <div class="rowlabel">条件</div>
+          <label class="hint">和值</label>
+          <input type="number" id="sumMin" value="0" min="0" max="27" style="width:58px">
+          <span class="hint">~</span>
+          <input type="number" id="sumMax" value="27" min="0" max="27" style="width:58px">
+          <label class="hint" style="margin-left:10px">跨度</label>
+          <input type="number" id="spanMin" value="0" min="0" max="9" style="width:50px">
+          <span class="hint">~</span>
+          <input type="number" id="spanMax" value="9" min="0" max="9" style="width:50px">
+          <select id="fShape" style="margin-left:10px">
+            <option value="any">形态·不限</option>
+            <option value="组六">组六</option>
+            <option value="组三">组三</option>
+            <option value="豹子">豹子</option>
+            <option value="非豹">非豹子</option>
+          </select>
+          <select id="fParity">
+            <option value="any">奇偶·不限</option>
+            <option value="3o">3 奇</option>
+            <option value="2o1e">2奇1偶</option>
+            <option value="1o2e">1奇2偶</option>
+            <option value="3e">3 偶</option>
+          </select>
+          <select id="fSize">
+            <option value="any">大小·不限</option>
+            <option value="3b">3 大</option>
+            <option value="2b1s">2大1小</option>
+            <option value="1b2s">1大2小</option>
+            <option value="3s">3 小</option>
+          </select>
+          <label class="hint" style="margin-left:10px">回测期数</label>
+          <select id="btPeriod">
+            <option value="100">100</option>
+            <option value="200" selected>200</option>
+            <option value="500">500</option>
+            <option value="1000">1000</option>
+            <option value="all">全部</option>
+          </select>
+          <button class="btn" id="btnReset">重置</button>
+        </div>
+      </div>
+
+      <div class="stats" id="statCards"></div>
+      <div class="chart-wrap"><div class="chart" id="chart1"></div></div>
+    </div>
+
+    <!-- ========== 2 组合扫描 ========== -->
+    <div class="pane" id="p2">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>组合扫描器</h3>
+          <span class="hint">遍历候选组合的历史表现，按“偏差 / 回补 / 收益”排序；点击任意行直接载入策略K线</span>
+        </div>
+        <div class="rowline">
+          <select id="scanPlay">
+            <option value="1D百">1D 百位（10 个）</option>
+            <option value="1D十">1D 十位（10 个）</option>
+            <option value="1D个">1D 个位（10 个）</option>
+            <option value="2D百十" selected>2D 百十（100 组）</option>
+            <option value="2D百个">2D 百个（100 组）</option>
+            <option value="2D十个">2D 十个（100 组）</option>
+            <option value="直选">直选单码（1000 组）</option>
+            <option value="和值">和值（28 档）</option>
+            <option value="跨度">跨度（10 档）</option>
+            <option value="形态">形态（3 类）</option>
+          </select>
+          <label class="hint">回测期数</label>
+          <select id="scanPeriod">
+            <option value="200">最近 200 期</option>
+            <option value="500" selected>最近 500 期</option>
+            <option value="1000">最近 1000 期</option>
+            <option value="all">全部</option>
+          </select>
+          <select id="scanSort">
+            <option value="gapScore">综合偏差分（默认）</option>
+            <option value="hitRate">命中率</option>
+            <option value="maxGap">最大连挂</option>
+            <option value="recent">近 30 期命中</option>
+            <option value="roi">净收益</option>
+          </select>
+          <button class="btn primary" id="btnScan">开始扫描</button>
+          <button class="btn" id="btnRandom">随机 20 组</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="scanTable">
+          <thead><tr>
+            <th>组合</th><th>覆盖注数</th><th>命中</th><th>命中率</th>
+            <th>理论率</th><th>偏差</th><th>最大连挂</th><th>当前遗漏</th>
+            <th>近30期</th><th>净收益</th><th>偏差分</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== 3 遗漏K线 ========== -->
+    <div class="pane" id="p3">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>号码遗漏走势</h3>
+          <span class="hint" id="missSrcTag">当前：定位 · 百位</span>
+          <div class="spacer"></div>
+          <span class="hint">点哪一行的号码，图表就切到哪一行</span>
+          <select id="missMode">
+            <option value="line">折线视图</option>
+            <option value="kline">K线视图</option>
+          </select>
+        </div>
+        <div class="rowline">
+          <div class="rowlabel active" id="posLabel">定位</div>
+          <div class="digits" id="posPick"></div>
+          <div class="rowlabel" style="margin-left:14px">号码</div>
+          <div class="digits" id="numPick"></div>
+        </div>
+        <div class="rowline">
+          <div class="rowlabel" id="anyLabel">不定位</div>
+          <div class="digits" id="anyPick"></div>
+        </div>
+      </div>
+      <div class="stats" id="missCards"></div>
+      <div class="chart-wrap"><div class="chart" id="chart3"></div></div>
+    </div>
+
+    <!-- ========== 4 和值跨度 ========== -->
+    <div class="pane" id="p4">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>和值 / 跨度 行情</h3>
+          <span class="hint" id="sumHint">—</span>
+        </div>
+        <div class="rowline">
+          <div class="presets" id="metricPick">
+            <div class="preset active" data-metric="sum">和值</div>
+            <div class="preset" data-metric="span">跨度</div>
+            <div class="preset" data-metric="sumTail">和值尾</div>
+          </div>
+          <select id="metricMode" style="margin-left:12px">
+            <option value="kline">K线视图</option>
+            <option value="line">均线视图</option>
+          </select>
+          <span class="hint">K线：以“上期值”为开盘、“当期值”为收盘，红柱=上行</span>
+        </div>
+      </div>
+      <div class="stats" id="sumCards"></div>
+      <div class="chart-wrap"><div class="chart" id="chart4"></div></div>
+    </div>
+
+    <!-- ========== 5 形态分布 ========== -->
+    <div class="pane" id="p5">
+      <div class="stats" id="shapeCards"></div>
+      <div style="flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr;gap:12px">
+        <div class="chart-wrap"><div class="chart" id="chart5a"></div></div>
+        <div class="chart-wrap"><div class="chart" id="chart5b"></div></div>
+      </div>
+      <div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div class="chart-wrap"><div class="chart" id="chart5c"></div></div>
+        <div class="chart-wrap"><div class="chart" id="chart5d"></div></div>
+        <div class="chart-wrap"><div class="chart" id="chart5e"></div></div>
+      </div>
+    </div>
+
+    <!-- ========== 6 历史数据 ========== -->
+    <div class="pane" id="p6">
+      <div class="panel">
+        <div class="rowline" style="margin:0">
+          <label class="hint">搜索期号 / 日期</label>
+          <input type="text" id="histSearch" placeholder="如 2026 或 2026-11" style="width:200px">
+          <select id="histShape">
+            <option value="any">全部形态</option>
+            <option value="组六">组六</option>
+            <option value="组三">组三</option>
+            <option value="豹子">豹子</option>
+          </select>
+          <span class="hint" id="histCount">—</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="histTable">
+          <thead><tr><th>期号</th><th>日期</th><th>百</th><th>十</th><th>个</th>
+          <th>号码</th><th>和值</th><th>跨度</th><th>形态</th><th>奇偶</th><th>大小</th><th>销售额(万元)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== 7 记事本 ========== -->
+    <div class="pane" id="p7">
+      <div class="panel note-panel">
+        <div class="panel-head">
+          <h3>记事本</h3>
+          <span class="hint" id="noteStatus">—</span>
+          <div class="spacer" style="flex:1"></div>
+          <button class="btn" id="btnNoteSave">保存</button>
+          <button class="btn" id="btnNoteClear">清空</button>
+        </div>
+        <textarea class="note-area" id="noteBox" placeholder="随手记：选号思路、观察到的规律、下次要验证的假设…&#10;输入后会自动保存，下次打开还在。"></textarea>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/echarts.min.js"></script>
+<script src="data/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

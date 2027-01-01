@@ -1,0 +1,18 @@
+# 个人笔记，不公开
+data/notes.txt
+
+# 临时调试产物
+_*.png
+_*.html
+*.bak
+
+# 系统/编辑器
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
