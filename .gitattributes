@@ -1,0 +1,16 @@
+# 统一行尾，避免 Windows 上 .bat 被转成 LF 后出现乱码/碎片命令
+* text=auto
+
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+*.py   text eol=lf
+*.js   text eol=lf
+*.css  text eol=lf
+*.html text eol=lf
+*.md   text eol=lf
+*.csv  text eol=lf
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.ico  binary
